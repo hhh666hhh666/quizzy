@@ -48,7 +48,7 @@ bash server-compose.sh ps
 ls -la /srv/quizzy/mysql
 
 # 库能不能查（只读）
-docker exec quizzy-mysql mysql -uroot -p"$(grep '^MYSQL_ROOT_PASSWORD=' /srv/quizzy/.env | cut -d= -f2-)" -e 'select 1'
+bash /srv/quizzy/compose/scripts/server-app-db.sh --check
 ```
 
 结论只有一句：**删除容器 ≠ 删除数据**。真正能毁掉数据的只有「手工删那个目录」和「`down -v`」，两者都在下面的红线清单里。
@@ -129,7 +129,8 @@ docker network inspect quizzy_default --format '{{range .Containers}}{{.Name}} {
 
 1. mysql 容器在不在（`ps` 里有没有 `quizzy-mysql`）——不在就先拉起。
 2. 数据目录在不在（上面那节的 `ls`）——不在才是真事故，此时**先不要重建**，先看 [backup.md](./backup.md) 能不能找到可用备份。
-3. 后端报什么——`Access denied` 指向密码（`MYSQL_ROOT_PASSWORD`），`Unknown database` 指向库名（`MYSQL_DATABASE`）。两者都在 `/srv/quizzy/.env` 里。
+3. 后端 `Access denied` 时先执行 `bash /srv/quizzy/compose/scripts/server-app-db.sh --check`，核实专用账号是否锁定、`QUIZZY_DB_PASSWORD` 是否匹配。备份失败再核对管理员凭据。`Unknown database` 时核对 `MYSQL_DATABASE=quizzy` 和实际挂载。
+4. [专用账号](../adr/0036-application-database-account.md)存在同名的其他来源、强制角色、复制权限、额外库授权或输出格式不符时停止部署。只更新 Web 时留用的后端也必须已切换。授权或运行配置异常时按[切换步骤](./deployment.md#生产数据库账号切换)复核。
 
 **重建 mysql 是最后手段**，而且重建不会丢数据（数据在宿主机目录上）。但动它之前，先手工跑一次备份。
 
@@ -178,4 +179,4 @@ bash server-compose.sh logs --tail=100 <服务名>
 docker inspect <容器名> --format '{{json .State}}'
 ```
 
-如果是「部署脚本自己挂了」，不必手动抓——`server-deploy.sh` 的失败分支会自动打印日志尾部和回滚路径。
+部署失败时流水线不回显容器日志。仅在宿主查看必要的错误摘要，禁止对外粘贴原始日志、连接信息或密钥。

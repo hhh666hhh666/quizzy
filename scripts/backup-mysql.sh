@@ -7,7 +7,9 @@
 # 云端 BACKUP_DIR 指向 /srv/quizzy/backup（见仓库 deploy/.env.cloud.example）。
 # ⚠️ 本机默认位置与 MySQL 数据目录同在 E 盘，属于同一故障域，只能算复制不算备份；
 #    最终该挪到别的盘或对象存储，见 docs/todo/2026-09-20-TODO-数据库备份.md。
+set +x
 set -euo pipefail
+umask 077
 
 cd "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/.."
 
@@ -34,7 +36,7 @@ OUT="${BACKUP_DIR}/quizzy-$(date +%F-%H%M%S).sql"
 #    把 stderr 丢掉会让「Access denied」「容器没跑」这类真因彻底不可见，只剩一句「备份失败」。
 # ⚠️ 也刻意不只靠「文件为空」来判错：`set -e` 会让 docker exec 非零时**当场退出**，
 #    护栏根本执行不到（那一段曾经是死代码）。所以出口码与空文件两条路都要显式判。
-if ! docker exec "$CONTAINER" mysqldump -uroot -p"$ROOT_PW" \
+if ! MYSQL_PWD="$ROOT_PW" docker exec -e MYSQL_PWD "$CONTAINER" mysqldump -uroot \
   --databases "$DB" \
   --default-character-set=utf8mb4 \
   --single-transaction --routines --triggers --events \

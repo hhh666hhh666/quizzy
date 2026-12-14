@@ -10,9 +10,15 @@
 
 ## 变量清单在哪
 
-**完整清单与默认值见 [.env.example](../../.env.example)**，它自带注释，是唯一真相源。**本文件不复制那张表**——复制出来的第二份一定会漂移。
+本地开发见 [.env.example](../../.env.example)，生产部署见 [deploy/.env.cloud.example](../../deploy/.env.cloud.example)。**本文件不复制那张表**——复制出来的第二份一定会漂移。
 
 本节只回答 `.env.example` 回答不了的问题：**改了某个东西，要重启什么。**
+
+## 生产数据库凭据
+
+- `/srv/quizzy/.env` 须为执行用户持有的 0600 普通文件，使用 LF 换行。数据库配置各写一行 `名称=值`，不加引号、空格或 `export`。禁止开启命令跟踪、打印完整环境或 Compose 配置。
+- `MYSQL_ROOT_PASSWORD` 与共享实例管理员密码一致，供 MySQL 和宿主备份、运维使用。显式填写 `MYSQL_DATABASE=quizzy`，禁止覆盖库名或备份目标容器。
+- `QUIZZY_DB_PASSWORD` 初始化前留空或省略，由[账号脚本](../../scripts/server-app-db.sh)生成 32 字节随机数并以 64 位小写十六进制保存。后端用户名固定为 `quizzy_service`，密码独立，缺失时禁止部署。修改后须按[切换步骤](./deployment.md#生产数据库账号切换)重建后端，仅重启不会更新容器环境。
 
 ## 改配置后的生效范围
 

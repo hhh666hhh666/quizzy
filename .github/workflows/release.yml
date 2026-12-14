@@ -210,7 +210,7 @@ jobs:
           ssh "${{ env.DEPLOY_USER }}@${{ env.DEPLOY_HOST }}" 'mkdir -p /srv/quizzy/compose/scripts'
           scp docker-compose.prod.yml \
             "${{ env.DEPLOY_USER }}@${{ env.DEPLOY_HOST }}:/srv/quizzy/compose/docker-compose.prod.yml"
-          scp scripts/server-deploy.sh scripts/server-rollback.sh scripts/server-compose.sh scripts/backup-mysql.sh \
+          scp scripts/server-deploy.sh scripts/server-rollback.sh scripts/server-compose.sh scripts/server-app-db.sh scripts/backup-mysql.sh \
             "${{ env.DEPLOY_USER }}@${{ env.DEPLOY_HOST }}:/srv/quizzy/compose/scripts/"
 
       - name: 执行部署

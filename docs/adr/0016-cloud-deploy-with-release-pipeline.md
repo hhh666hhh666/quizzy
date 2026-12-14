@@ -73,3 +73,5 @@ Status: accepted · 取代 [ADR 0013](0013-github-actions-gate-no-auto-deploy.md
 「不再映射到**公网可达**的地址」。
 
 **决策过程**：主人于 2026-10-03 在三个方案（SSH 隧道 + 容器 IP / 转发容器 / 绑宿主回环）中选定第三个。
+
+2026-12-14 · [ADR 0036](./0036-application-database-account.md) 补充生产后端账号隔离。部署和回退必须核对账号与授权，宿主备份仍使用原有管理员凭据。

@@ -119,8 +119,9 @@ services:
         condition: service_healthy
     environment:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-quizzy}?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      # 仅后端和 Flyway 使用本站库级账号。管理员凭据只留给 MySQL 和宿主运维。
+      SPRING_DATASOURCE_USERNAME: quizzy_service
+      SPRING_DATASOURCE_PASSWORD: ${QUIZZY_DB_PASSWORD:?请先按部署手册初始化专用账号}
       # 必填：默认值已随公开仓库泄露（ADR 0011 Amendment 1），缺失时 compose 在读配置阶段就退出。
       QUIZZY_JWT_SECRET: ${QUIZZY_JWT_SECRET:?请在 /srv/quizzy/.env 里设置 QUIZZY_JWT_SECRET}
       QUIZZY_JWT_EXPIRE_DAYS: ${QUIZZY_JWT_EXPIRE_DAYS:-7}

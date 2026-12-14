@@ -12,6 +12,18 @@
 两个文件各跑各的 job 清单，本文件不复制那张表，改了会立刻过期。取舍见
 [ADR 0016](../adr/0016-cloud-deploy-with-release-pipeline.md)（它取代了「CI 只做门禁、上线永远由人跑脚本」的 [ADR 0013](../adr/0013-github-actions-gate-no-auto-deploy.md)）。
 
+## 生产数据库账号切换
+
+**已有实例先准备专用账号再推送新标签。** [生产编排](../../docker-compose.prod.yml)固定使用 `quizzy_service`。应用和 Flyway 共用库级权限。宿主备份和 MySQL 容器继续使用管理员凭据。部署和回退仅检查，不自动建账号或扩权。
+
+1. 获准后安排后端短暂停机窗口，暂停并发部署及环境文件编辑。核对当前镜像摘要、挂载、业务库和迁移历史。备份业务库、系统库及原配置，限宿主管理员保管，在隔离实例验证恢复。已有站点缺库时停止。
+2. 将受审版本的 [server-app-db.sh](../../scripts/server-app-db.sh) 送到 `/srv/quizzy/compose/scripts/`。检查 MySQL 8、Python 3、Bash、OpenSSL、Compose 和[环境文件](./configuration.md#生产数据库凭据)。
+3. 首次执行 `bash /srv/quizzy/compose/scripts/server-app-db.sh --provision`。脚本先创建锁定账号并授权，再原子更新环境文件，最后解锁并试连。已有账号只执行 `--check`。初始化中断时先核实账号锁定状态和文件是否更新，不覆盖已有账号，不盲目重复授权。
+4. 仅切换账号时，从同一受审提交交付生产编排、账号脚本、部署与回退脚本、Compose 包装脚本和备份脚本。确认仓库与已运行镜像摘要一致，从宿主脚本目录执行 `bash server-deploy.sh 1.9.0 server`，示例版本须替换为当前版本。只重建后端，保留 Web 和共享 MySQL。常规发布沿用下节流水线。
+5. 核实后端健康、实际连接身份、登录、题目读写及备份恢复，确认 Web 可访问新后端，其他站点不受影响。回退保留新编排和独立凭据，使用兼容镜像与当前回退脚本。权限异常先按[运行手册](./runbook.md#场景--数据库连不上)排查，禁止把共享管理员凭据放回后端。
+
+仅全新安装时，按下文准备环境和数据目录。未创建 MySQL 时，在编排目录执行 `APP_VERSION=bootstrap QUIZZY_DB_PASSWORD=bootstrap-only docker compose --env-file /srv/quizzy/.env -f docker-compose.prod.yml up -d --no-recreate mysql`。占位仅用于这次单独初始化 MySQL，禁止写入文件或启动后端。实例健康并创建 `quizzy` 库后再初始化专用账号。已有共享实例跳过此步骤。
+
 ## 上线路径：推一个 tag
 
 ```bash
@@ -25,7 +37,7 @@ git tag v1.2.0 && git push origin v1.2.0
 3. **构建推 ACR** —— 两个镜像以 `:<版本号>`（不带 `v`）推到阿里云容器镜像服务
 4. **部署** —— `scp` compose 与脚本上服务器，再执行 `scripts/server-deploy.sh`
 
-**部署那一步做什么、顺序如何、失败怎么报**，写在 [scripts/server-deploy.sh](../../scripts/server-deploy.sh) 的头部注释与函数里——那儿是真相源。三条不该忘的性质：**mysql 永不重建**（`--no-deps`）、**`up -d` 之前先强制备份一次**、失败时打印容器日志尾部与回滚命令。
+**部署那一步做什么、顺序如何、失败怎么报**，写在 [scripts/server-deploy.sh](../../scripts/server-deploy.sh) 的头部注释与函数里——那儿是真相源。三条不该忘的性质：**mysql 永不重建**（`--no-deps`）、**`up -d` 之前先强制备份一次**、失败时输出受控原因，必要时在宿主检查日志。
 
 服务器上**不 clone 仓库**：每次由 CI 把 compose 与脚本送过去，保证「服务器上的编排 = 这个 tag 的编排」。
 
