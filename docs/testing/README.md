@@ -51,6 +51,20 @@
 
 端到端：见 [e2e/README.md](../../e2e/README.md)——它需要先起全栈（MySQL → 后端 → 前端），怎么起看 [根 README](../../README.md) 与 `pom.xml`。
 
+## 协作工具验证
+
+在仓库根目录使用 Node.js 22 和 Bash。新文件先纳入 Git。以下示例以更新后的 `origin/master` 为目标，其他基线按实际 PR 替换。
+
+```bash
+node --test scripts/ai/check-docs.test.mjs
+node scripts/ai/check-docs.mjs --diff-base "$(git rev-parse origin/master)"
+bash scripts/check-doc-links.sh
+bash scripts/check-todo-archive.sh
+bash scripts/check-module-tests.sh
+```
+
+增量检查不涵盖未变更的历史内容。检查范围和暂存区用法见[协作手册](../ai-workflow/README.md#入口与规则的检查范围)。
+
 ## CI 怎么跑
 
 各 job 的定义就是清单，看 [.github/workflows/ci.yml](../../.github/workflows/ci.yml) 本身，**本文件不复述**（改了会立刻过期）。

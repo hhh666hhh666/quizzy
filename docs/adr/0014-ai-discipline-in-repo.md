@@ -52,3 +52,5 @@ Status: accepted
 - **五条常驻规则**（`todo-discipline` / `docs-sync` / `session-worklog` / `design-skills` / `server-ssh`）由 `.codebuddy/rules/` 迁入 `.agents/rules/`，frontmatter 触发器由 `alwaysApply: true` 改为 `trigger: always_on`。
 - **收尾命令 `/wrap-up`** 由 `.codebuddy/commands/wrap-up.md` 迁为项目级 skill `.agents/skills/wrap-up/SKILL.md`（兼顾斜杠命令调用与按需语义发现）。
 - 原 `.codebuddy/` 目录随迁移移除；根目录 `AGENTS.md` 路由、文档索引与脚本提示已同步指向 `.agents/`。正文与前两条 Amendment 原文保留。
+
+> 后续（2026-12-14）　入口、规则清单和体积预算见 ADR [0035](0035-ai-collaboration.md)。

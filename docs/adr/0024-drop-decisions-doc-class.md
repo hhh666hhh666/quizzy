@@ -21,3 +21,5 @@ Status: accepted
 - `docs/README.md` 的文档地图与「决策只有 adr 记」一节、`docs/目录结构.md` 的目录树已同步更新，`docs/decisions/` 不再出现在任何索引里。
 
 相关：[ADR 0006](0006-bare-array-import-contract.md)（单一信息源）、[ADR 0018](0018-session-worklog-as-doc-class.md)（worklog 立为过程类文档，本文收窄了它旁边那一类）、[ADR 0014](0014-ai-discipline-in-repo.md)（AI 纪律入仓）。
+
+> 后续（2026-12-14）　会话过程记录方式见 ADR [0035](0035-ai-collaboration.md)。

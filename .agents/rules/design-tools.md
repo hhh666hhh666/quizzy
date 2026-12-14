@@ -5,7 +5,7 @@ trigger: always_on
 
 # 外部设计 skill 的使用纪律
 
-五个设计 skill **已入仓到项目级 `.agents/skills/`**（Antigravity 等支持 `.agents/skills/` 的工具会自动发现、随仓库跨机器走；不扫该目录的工具可在用户级 `~/.workbuddy/skills/` 同步或按路径读取）。它们**按描述命中、不是每次自动加载**，所以开工时**点名（或 @ 提及）最稳**。下表是**调度表的唯一位置**（`docs/design/前端.md` 只留文档域事实，不复述本表）。**逐项的角色、安装完整性与舍取原因**（档案性，含同目录其他项目级 skill）见 [`docs/design/设计skill清单.md`](../../docs/design/设计skill清单.md)。
+五个设计 skill **已入仓到项目级 `.agents/skills/`**（Antigravity 等支持 `.agents/skills/` 的工具会自动发现、随仓库跨机器走；不扫该目录的工具可在用户级 `~/.workbuddy/skills/` 同步或按路径读取）。它们**按描述命中、不是每次自动加载**，所以开工时**点名（或 @ 提及）最稳**。下表是**调度表的唯一位置**（`docs/design/前端.md` 只留文档域事实，不复述本表）。设计工具的来源和安装范围见[设计技能清单](../../docs/design/设计skill清单.md)，协作、术语管理和收尾见[工作流技能清单](../../docs/development/工作流skill清单.md)。
 
 ## 什么时候用哪个
 

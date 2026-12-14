@@ -35,3 +35,5 @@ Status: accepted
 - **代价**：过期的工作台会一直躺着、不再有人去标记它。可接受——本目录本就是「随时可删的会话草稿」，陈旧与否看「最后更新」时间戳即可（`docs/worklog/README.md` 已写明）。
 
 **影响**：规则 `.codebuddy/rules/session-worklog.md`（删「惰性归档」段、硬边界去掉「除归档外」）、根目录 `AGENTS.md` 摘要同步。正文与 Considered Options 按「只追加不改」保留原文。
+
+> 后续（2026-12-14）　停止新建工作台，历史记录保留。过程交接见 ADR [0035](0035-ai-collaboration.md)。

@@ -6,10 +6,10 @@
 
 ## 归档三步（每次结案照做）
 
-1. 把待办文件头那行 `状态` 改成 `已解决`。
+1. 验收完成或明确终止时，文件头统一写 `状态：已解决`。在正文记录验收结果或终止原因，注明日期。明确终止的事项不使用 `已终止` 作为文件头状态。
 2. `git mv docs/todo/<文件> docs/todo/archive/<文件>`——**文件名不改**（日期是创建日期）。
 3. 改两处引用：
    - 文件内所有 `../` 相对链接**多退一级**：`../adr/…` → `../../adr/…`、`./README.md` → `../README.md`、`../README.md`（docs 根）→ `../../README.md`；
    - 把主干 `docs/todo/README.md` 索引表里那一行，从主表移到「已归档」区，链接换成 `./archive/<文件>`。
 
-> 第 3 步最容易漏，有两道机械守卫兜着：`scripts/check-todo-archive.sh` 专查「该归档没归档」——主索引表里还留着「已解决」行、或 `docs/todo/` 下还有状态是「已解决」的待办，它都会报红（CI 的「文档 · 链接与引用自检」job 上跑）；`scripts/check-doc-links.sh` 则会在相对链接因下移一层而断掉时报红。
+运行 `bash scripts/check-todo-archive.sh` 核对文件头、状态、优先级及两张索引表中的登记，再运行 `bash scripts/check-doc-links.sh` 核对链接。

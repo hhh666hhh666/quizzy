@@ -26,3 +26,8 @@ design-system/
 # 项目级 skill 内的 Python 脚本运行缓存
 __pycache__/
 *.pyc
+
+# 客户端本地副本、个人配置与设计工具运行时
+.claude/skills/
+.claude/settings.local.json
+.agents/skills/impeccable/scripts/bin/
