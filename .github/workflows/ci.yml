@@ -20,35 +20,44 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # 放最前面：只靠 runner 自带的 bash + git + grep + find，不需要任何 toolchain，几秒就跑完；
-  # 而「文档或注释指向了不存在的文件」「新模块忘了配测试」是最容易混进主干的人为失误，
-  # 让它们在另外几个重 job 还在装依赖、拉镜像时就先给出信号。同样不设 needs，与 docker 两个 job 一致。
-  # 它现在承载三条约定自检：文档链接（下）、模块测试守卫（再下）、待办归档守卫（最后）。
-  # 这套 AI 协作纪律本身的取舍记在 docs/adr/0014-ai-discipline-in-repo.md。
   docs:
     name: 文档 · 链接与引用自检
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
-      # 查两类：md 里 ](./x) 的相对链接要存在，脚本/注释里提到的 docs/ scripts/
-      # .github/ 路径也要存在。后者是刻意加的——移动或删除文件时注释里的路径不会
-      # 报任何错，是最沉默的一类失效；而 ADR 0006 要求文档只写「去哪看」，
-      # 指过去是空的等于没写。
-      - name: 跑 scripts/check-doc-links.sh
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: 文档检查器回归测试
+        run: node --test scripts/ai/check-docs.test.mjs
+
+      - name: 协作文档与新增密钥检查
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ "$BASE_SHA" == "0000000000000000000000000000000000000000" ]]; then
+            jq '.secretScanMode = "all"' scripts/ai/check-docs.config.json > "$RUNNER_TEMP/check-docs-all.json"
+            node scripts/ai/check-docs.mjs --config "$RUNNER_TEMP/check-docs-all.json"
+          else
+            if ! git cat-file -e "$BASE_SHA^{commit}"; then
+              git fetch --no-tags --depth=1 origin "$BASE_SHA"
+            fi
+            node scripts/ai/check-docs.mjs --diff-base "$BASE_SHA"
+          fi
+
+      - name: 链接与路径引用自检
         run: bash scripts/check-doc-links.sh
 
-      # 另一类沉默的失效：新加了模块、忘了配测试。它同样不报错，只会让安全网一直缺一块。
-      # ⚠️ 这条只验「有没有测试类」，验不了断言质量——防遗忘的兜底，不是质量保证
-      #    （见 ADR 0021 的 Consequences 与 scripts/check-module-tests.sh 的头部）。
-      - name: 跑 scripts/check-module-tests.sh
-        run: bash scripts/check-module-tests.sh
-
-      # 第三类沉默的失效：待办结案了却忘了归档（规则见 docs/todo/archive/README.md 与 ADR 0025）。
-      # 与上面两条同理——规则只写在文档里没人执行，等于没有（worklog 的「惰性归档」就是这么烂掉的）。
-      - name: 跑 scripts/check-todo-archive.sh
+      - name: 待办归档守卫
         run: bash scripts/check-todo-archive.sh
+
+      - name: 模块测试覆盖检查
+        run: bash scripts/check-module-tests.sh
 
   # 依赖安全扫描：把 PR 里**新增或变动**的依赖拿去比已知漏洞库（CVE / GHSA）。
   # 它验的是「我引入的**别人的**代码有没有已知毛病」——与三层测试（验自有逻辑）互补，不重叠。

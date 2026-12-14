@@ -1,0 +1,30 @@
+{
+  "managedRoots": [
+    "docs/ai-workflow"
+  ],
+  "checkLinksScope": "managed",
+  "stalePhrases": [
+    "本分支",
+    "本轮"
+  ],
+  "hypeWords": [
+    "彻底",
+    "极致",
+    "铁律",
+    "爆款"
+  ],
+  "ruleByteLimits": {
+    "file": { "target": 4096, "warn": 6144, "max": 8192 },
+    "rulesTotal": { "target": 16384, "warn": 20480, "max": 24576 }
+  },
+  "exempt": {
+    "docs/ai-workflow/README.md": [
+      "stale",
+      "hype"
+    ]
+  },
+  "secretScanMode": "changed",
+  "secretScanSkip": [],
+  "secretAllowlist": [],
+  "extraSecretPatterns": []
+}
