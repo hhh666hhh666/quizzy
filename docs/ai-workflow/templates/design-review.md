@@ -1,7 +1,7 @@
 ---
 type: guide
 status: active
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 
 # RFC 设计评审模板

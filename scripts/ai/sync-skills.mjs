@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 将仓库指定目录 下的技能同步到 Claude Code 项目级目录 .claude/skills/（该目录不进仓库）。
+ * 将仓库指定目录下的技能同步到 Claude Code 项目级目录 .claude/skills/（该目录不进仓库）。
  * Antigravity 通过 .agents/skills.json 直接读取 .agents/skills/，Codex 按需读取其中的 SKILL.md。
  *
  * 用法：

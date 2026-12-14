@@ -1,7 +1,7 @@
 ---
 type: guide
 status: active
-updated: 2026-12-10
+updated: 2026-12-14
 ---
 
 # 跨环境测试任务模板

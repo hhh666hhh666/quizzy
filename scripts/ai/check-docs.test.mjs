@@ -12,7 +12,7 @@ const config = JSON.parse(fs.readFileSync(new URL(configFile, import.meta.url), 
 const limits = config.ruleByteLimits;
 
 function fixture(t) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fit-docs-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'quizzy-docs-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   function git(...args) {
     return execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
