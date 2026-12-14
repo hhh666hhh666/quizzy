@@ -19,7 +19,7 @@
 | [0013](0013-github-actions-gate-no-auto-deploy.md) | CI 只做门禁，不做部署 | 部署部分由 [0016](0016-cloud-deploy-with-release-pipeline.md) 取代 |
 | [0014](0014-ai-discipline-in-repo.md) | 把「AI 协作纪律」写进仓库，并用 CI 兜底 | 规则与体积预算按 [0035](0035-ai-collaboration.md) |
 | [0015](0015-version-number-governance.md) | 版本号以 `git tag` 为准，且只经构建参数注入 | 修订 2 纳入移动端，按标签核对后端和两端前端 |
-| [0016](0016-cloud-deploy-with-release-pipeline.md) | 部署目标改为阿里云 ECS，CI 从门禁升级为构建与自动部署 | 取代 [0013](0013-github-actions-gate-no-auto-deploy.md) 的部署决定。版本标签触发 ACR 发布，宿主 nginx 接入、证书维护和数据库回环绑定见修订。环境以[部署手册](../operations/deployment.md)为准。另见[镜像分发](../todo/archive/2026-09-20-TODO-镜像分发.md) |
+| [0016](0016-cloud-deploy-with-release-pipeline.md) | 部署目标改为阿里云 ECS，CI 从门禁升级为构建与自动部署 | 取代 [0013](0013-github-actions-gate-no-auto-deploy.md) 的部署决定。版本标签触发 ACR 发布，宿主 nginx 接入、证书维护和数据库回环绑定见修订。环境以[部署手册](../operations/deployment.md)为准。另见[镜像分发](../todo/archive/2026-09-20-TODO-镜像分发.md)。生产后端账号隔离见 [0036](0036-application-database-account.md) |
 | [0017](0017-public-signup-service.md) | quizzy 从个人工具变成对公网开放的注册制服务 | 注册验证与限流见原文 |
 | [0018](0018-session-worklog-as-doc-class.md) | AI 会话的过程记录单独建一类文档 | 由 [0035](0035-ai-collaboration.md) 取代，历史记录保留 |
 | [0019](0019-mobile-clients-with-uniapp.md) | 移动端与微信小程序用 uni-app 单工程，PC 端不动 | 建设功能留在 PC，账户自助见补充 |
@@ -39,6 +39,7 @@
 | [0033](0033-mobile-visual-unification.md) | 移动端视觉统一到 PC 色板，关键交互件自绘 | 答题页方案见修订 1 |
 | [0034](0034-answer-motion.md) | 移动端答题页的答对反馈动效 | 仅刚提交时触发，动效细节见修订 1 |
 | [0035](0035-ai-collaboration.md) | 三端共用协作规则，停止新建会话工作台 | 更新 [0014](0014-ai-discipline-in-repo.md)、[0024](0024-drop-decisions-doc-class.md)，取代 [0018](0018-session-worklog-as-doc-class.md) |
+| [0036](0036-application-database-account.md) | 生产应用与 Flyway 使用库级专用账号 | 补充 [0016](0016-cloud-deploy-with-release-pipeline.md) 的部署和回退约束 |
 
 ## 格式
 

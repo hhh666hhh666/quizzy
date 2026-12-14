@@ -8,7 +8,7 @@
 #   * mysql 永不重建：用 --no-deps 绕开 depends_on，它最多在「没在跑」时被拉起一次；
 #   * up -d 之前先强制备份一次（docs/adr/0016 记的第一道保险）；
 #   * 等 healthcheck（无 healthcheck 的容器退回看 State.Status）；
-#   * 失败时打印日志尾部与回滚命令。
+#   * 失败时提示受控原因与回滚命令。
 #
 # ⚠️ 服务器上没有 git，版本号一律从参数拿。
 # ⚠️ 必须显式 --env-file：云端 .env 在 /srv/quizzy/，而 compose 默认只找自己所在的目录。
@@ -44,14 +44,13 @@ export APP_VERSION
 
 compose() { docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" "$@"; }
 
-# 失败时统一出口：说清原因、附上容器日志尾部、给出回滚命令
+# 失败时统一出口：说明原因并给出回滚命令，不向流水线输出原始容器日志
 fail() {
   local reason="$1"; shift
   echo "" >&2
   echo "部署失败：$reason" >&2
   echo "" >&2
-  echo "=== 容器日志尾部 ===" >&2
-  compose logs --tail=100 "$@" >&2 || true
+  echo "请在宿主核对服务状态和受控日志，禁止粘贴密钥或完整配置。" >&2
   echo "" >&2
   echo "=== 怎么回滚 ===" >&2
   local prev=""
@@ -95,9 +94,33 @@ if docker ps --format '{{.Names}}' | grep -qx quizzy-mysql; then
   echo "==> mysql 已在运行，跳过"
 else
   echo "==> mysql 没在跑，拉起来"
-  compose up -d mysql || fail "mysql 起不来" mysql
+  compose up -d --no-recreate mysql || fail "mysql 起不来" mysql
 fi
 wait_ready quizzy-mysql 180 || fail "mysql 起不来" mysql
+
+# 发布和回退仅校验，不创建账号或修改授权。配置和容器环境只送解析器。
+ENV_FILE="$ENV_FILE" bash ./server-app-db.sh --check
+check_account() {
+  python3 -c '
+import json, sys
+data = json.load(sys.stdin)
+if sys.argv[1] == "running":
+    env = dict(item.split("=", 1) for item in data if "=" in item)
+else:
+    env = data["services"]["server"]["environment"]
+with open(sys.argv[2], encoding="utf-8") as f:
+    passwords = [line.rstrip("\n").split("=",1)[1] for line in f if line.startswith("QUIZZY_DB_PASSWORD=")]
+if (env.get("SPRING_DATASOURCE_USERNAME") != "quizzy_service"
+        or not env.get("SPRING_DATASOURCE_URL","").startswith("jdbc:mysql://mysql:3306/quizzy?")
+        or passwords != [env.get("SPRING_DATASOURCE_PASSWORD")] or "MYSQL_ROOT_PASSWORD" in env):
+    sys.exit("后端未使用已核验的本站账号，首次切换须更新 server")
+' "$1" "$ENV_FILE"
+}
+check_running() {
+  docker inspect --format '{{json .Config.Env}}' quizzy-server | check_account running
+}
+compose config --format json | check_account planned
+if [[ $SCOPE == web ]]; then check_running; fi
 
 # ---- 3. up -d 之前强制备份一次（ADR 0016 的第一道保险）----
 echo "==> 部署前备份"
@@ -120,6 +143,8 @@ esac
 case "$SCOPE" in
   web|all)    wait_ready quizzy-web 60    || fail "前端容器没起来" web ;;
 esac
+
+check_running
 
 # ---- 6. 探一下真实端口（只告警，不中断）----
 # 后端不发布端口，所以进容器里探；前端探宿主回环上的 8081。

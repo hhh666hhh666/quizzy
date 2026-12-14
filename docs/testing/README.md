@@ -51,6 +51,12 @@
 
 端到端：见 [e2e/README.md](../../e2e/README.md)——它需要先起全栈（MySQL → 后端 → 前端），怎么起看 [根 README](../../README.md) 与 `pom.xml`。
 
+### 生产数据库账号回归
+
+在仓库根目录执行 `bash scripts/test-app-db.sh`。需要 Docker Compose、Python 3 和可用的 MySQL 8、Python 3.12 镜像。脚本渲染示例配置，在无外网临时容器内验证首次授权、错密、重复创建、同名来源、额外角色、复制权限、跨库隔离、管理员备份与部署回退。部署使用模拟 Docker 命令，不切换真实服务。
+
+`mvn verify` 使用[测试授权清单](../../quizzy-server/src/test/resources/quizzy-service.sql)运行 Flyway 和接口测试。变更授权时同步核对[账号脚本](../../scripts/server-app-db.sh)与测试清单。
+
 ## 协作工具验证
 
 在仓库根目录使用 Node.js 22 和 Bash。新文件先纳入 Git。以下示例以更新后的 `origin/master` 为目标，其他基线按实际 PR 替换。

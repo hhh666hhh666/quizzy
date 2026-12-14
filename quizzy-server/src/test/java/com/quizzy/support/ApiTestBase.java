@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.utility.MountableFile;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -67,7 +68,10 @@ public abstract class ApiTestBase {
      * <p>单例写法让「一个容器」与「一个被缓存的应用上下文」这两件事终于对得上，
      * 顺带把整个套件的耗时压下来。
      */
-    static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8");
+    static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8")
+            .withDatabaseName("quizzy").withUsername("quizzy_service")
+            .withCopyFileToContainer(MountableFile.forClasspathResource("quizzy-service.sql"),
+                    "/docker-entrypoint-initdb.d/quizzy-service.sql");
 
     static {
         MYSQL.start();
