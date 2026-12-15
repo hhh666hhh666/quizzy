@@ -5,26 +5,28 @@ description: 复杂任务、跨模块变更、提交 PR 前或明确调用 /wrap
 
 # 收尾自检
 
-按照 [AGENTS.md](../../../AGENTS.md) 选择适用步骤。问答和只读查询核对依据即可。
+按 [AGENTS.md](../../../AGENTS.md) 合并同一任务的全部适用检查。多项条件同时触发时只收尾一次。问答和只读查询核对依据即可。
 
 ## 1. 核对范围
 
-在任务工作树运行 `git status --porcelain`、`git diff` 和 `git diff --cached`。已提交的改动还要对照目标分支查看全部差异。区分任务改动与已有改动，避免提交无关文件。
+- 在任务工作树合并执行 `node scripts/ai/preflight.mjs`、`git status --porcelain`、`git diff` 和 `git diff --cached`，区分任务与已有改动。已提交时对照目标分支核对全部差异。预检默认使用本地 `origin/master`，其他基线传 `--base`。
+- 按实际影响只读相关规则和文档段落。同一会话中，已核实且内容、基线、依赖和环境均未变的部分可沿用结论。途中修改后复查变化及其影响，无法确认影响范围时完整复查。
 
 ## 2. 检查记录与引用
 
-- 涉及 RFC 时，按[实施进度规则](../../../docs/ai-workflow/handbook/design-review.md#记录实施进度)核对对应阶段的状态、日期、验收结果、上线版本和证据链接。勿提前填写合入或发布结果。
-- 按[待办规则](../../rules/unresolved-items.md)判断是否需要跟进。核对已有条目、索引、验收与归档状态。
-- 按[文档同步表](../../rules/docs-with-code.md)核对行为变化、旧名引用和涉及的索引。涉及决策时按[收录标准](../../../docs/adr/README.md)判断是否新增架构决策记录（ADR），检查相关范围与引用。
+- 按[文档同步表](../../rules/docs-with-code.md)核实事实、行为变化、旧名、引用和索引。涉及决策时按[收录标准](../../../docs/adr/README.md)判断是否新增 ADR，核对范围与引用。
+- 按[待办规则](../../rules/unresolved-items.md)判断是否需要跟进，核对条目、索引、验收和归档。
+- 涉及 RFC 时按[进度规则](../../../docs/ai-workflow/handbook/design-review.md#记录实施进度)核实各阶段状态、日期、验收和发布证据。标记完成前核实取消决定、原因和待办去向。对照阶段记录检查文首状态、完成日期和上线版本，确保前两项与 [RFC 索引](../../../docs/rfc/README.md)一致。勿预填合入或发布结果。
 
 ## 3. 验证最终差异
 
-- 文档改动核实事实，确保新文件已纳入检查。在仓库根目录运行 `bash scripts/check-doc-links.sh`，涉及待办时运行 `bash scripts/check-todo-archive.sh`。
-- 后端、PC 和移动端的命令见[测试入口](../../../docs/testing/README.md#本地怎么跑)。代码改动运行 `bash scripts/check-module-tests.sh` 及受影响模块的测试和构建。部署或数据操作按[部署手册](../../../docs/operations/deployment.md)复核结果与恢复条件。
-- 提交 PR 前按[贡献指南](../../../docs/development/contributing.md)和[审阅检查表](../../../docs/ai-workflow/templates/review.md)完成全部适用检查。提交变动后重新验证。检查失败时先定位并修复，受阻时说明原因和未验证范围。
+- 按路径暂存已核对的任务文件，在仓库根运行 `node scripts/ai/verify.mjs`。脚本并行执行文档、增量密钥、项目静态检查及受影响工程的测试与构建。影响无法隔离时加 `--all`，独立审阅或输入不确定时加 `--fresh`。同一会话的复用条件见[工作流脚本手册](../../../docs/ai-workflow/handbook/local-pr.md)。
+- 单独补做页面交互、文档解析、迁移等专项验证。部署或数据操作按[部署手册](../../../docs/operations/deployment.md)复核结果与恢复条件。脚本不可用时按检查表逐项执行，保留链接、待办归档、模块测试等全部适用检查。
+- 发 PR 或追加提交前，按[贡献指南](../../../docs/development/contributing.md)和[审阅检查表](../../../docs/ai-workflow/templates/review.md)对最终差异执行全部适用检查。增量复查不能替代必跑检查、独立审阅或最新提交的完整 CI。
+- 合并独立查询，按预计耗时一次等待命令完成，避免短间隔反复调用模型。保留命令退出码，成功只取摘要和警告。失败或结果不明时按需展开相关日志，定位、修复并复验。受阻时说明原因和未验证范围。
 
 ## 4. 提交与交接
 
-只在授权范围内提交、推送和合并。按主题组织 Conventional Commits。按[协作手册](../../../docs/ai-workflow/README.md)交接 PR，核实最新提交的完整远端检查。合并前必须取得维护者确认。
+只在授权范围内操作，按主题组织 Conventional Commits。普通 PR 使用[工作流脚本手册](../../../docs/ai-workflow/handbook/local-pr.md)中的 `create-pr.mjs`，创建后先给出链接，再用 `watch-ci.mjs` 等待最新完整提交的全部任务。按[协作手册](../../../docs/ai-workflow/README.md)交接，提交变化后重新核对差异、适用检查和审阅意见。合并前必须取得维护者确认。
 
-回复聚焦实际结果和未解决的风险，按任务需要附上证据、提交或 PR。
+默认简报结果、异常、剩余风险和未完成项，附提交号或 PR 链接。保留交接要求的证据，省略重复过程。

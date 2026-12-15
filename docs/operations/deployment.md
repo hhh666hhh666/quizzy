@@ -26,9 +26,15 @@
 
 ## 上线路径：推一个 tag
 
+优先用[发布命令与中断恢复](../ai-workflow/handbook/release.md)完成下述流程。仅在已授权发布时推送标签。
+
+[备份脚本](../../scripts/backup-mysql.sh)在同目录创建权限为 `0600` 的临时文件，核对导出状态和结束标记后通过硬链接生成最终文件。目录须支持硬链接。同秒重名、导出异常或无法链接时中止部署。保留期仍由 `BACKUP_KEEP_DAYS` 控制。
+
 ```bash
-git tag v1.2.0 && git push origin v1.2.0
+node scripts/ai/release.mjs --plan
 ```
+
+取得发布授权、预检及专项检查通过后，按[发版步骤](../ai-workflow/handbook/release.md#发版)推送。
 
 之后 `release.yml` 依次做四件事，任何一环红了就停在那里、不会继续往下推：
 

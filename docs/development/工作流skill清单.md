@@ -6,6 +6,8 @@
 
 | Skill | 做什么 | 怎么触发 |
 |---|---|---|
+| [wrap-up](../../.agents/skills/wrap-up/SKILL.md) | 核对范围、验证和交接 | 复杂任务、跨模块、发 PR 前或手动调用 |
+| [release](../../.agents/skills/release/SKILL.md) | 发布预检、版本准备、推送和验收 | 查询计划、发版、中断恢复或复验 |
 | **grill-with-docs** | 入口：依次调用下面两个，边追问边落术语表与 ADR | 只能手动调用（`disable-model-invocation: true`），AI 不会自己触发 |
 | **grilling** | 把方案拆成决策树，按轮追问；每题附推荐答案（答 yes 即采纳）；事实由 AI 自己查，决定留给人 | 说「grill 我」或直接调用 |
 | **domain-modeling** | 讨论中挑战术语、补边界场景、随时更新术语表，按需提议 ADR | 改术语表 / 写 ADR 时 |
@@ -13,7 +15,7 @@
 
 ## 来源
 
-[`wrap-up`](../../.agents/skills/wrap-up/SKILL.md) 由项目维护。其余四项来自 [mattpocock/skills](https://github.com/mattpocock/skills)（MIT）。更新 `grill-with-docs` 时同时核对 `grilling` 和 `domain-modeling`。
+`wrap-up` 和 `release` 由项目维护。其余四项来自 [mattpocock/skills](https://github.com/mattpocock/skills)（MIT）。更新 `grill-with-docs` 时同时核对 `grilling` 和 `domain-modeling`。
 
 | Skill | 仓库内目录 |
 |---|---|

@@ -57,12 +57,16 @@
 
 `mvn verify` 使用[测试授权清单](../../quizzy-server/src/test/resources/quizzy-service.sql)运行 Flyway 和接口测试。变更授权时同步核对[账号脚本](../../scripts/server-app-db.sh)与测试清单。
 
+备份回归在宽松权限掩码下检查临时和最终文件模式，模拟导出为空、截断、失败，并在断网 MySQL 中恢复测试行。仅使用测试数据。
+
 ## 协作工具验证
+
+日常入口见[本地验证与普通 PR](../ai-workflow/handbook/local-pr.md)。[发布测试](../../scripts/ai/release.test.mjs)用本地裸仓库和模拟响应验证中断恢复、标签、工作流及上线证据，不连接生产。
 
 在仓库根目录使用 Node.js 22 和 Bash。新文件先纳入 Git。以下示例以更新后的 `origin/master` 为目标，其他基线按实际 PR 替换。
 
 ```bash
-node --test scripts/ai/check-docs.test.mjs
+node --test scripts/ai/check-docs.test.mjs scripts/ai/workflow.test.mjs scripts/ai/release.test.mjs
 node scripts/ai/check-docs.mjs --diff-base "$(git rev-parse origin/master)"
 bash scripts/check-doc-links.sh
 bash scripts/check-todo-archive.sh

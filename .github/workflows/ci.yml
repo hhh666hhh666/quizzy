@@ -33,8 +33,8 @@ jobs:
         with:
           node-version: 22
 
-      - name: 文档检查器回归测试
-        run: node --test scripts/ai/check-docs.test.mjs
+      - name: 文档与协作脚本回归测试
+        run: node --test scripts/ai/check-docs.test.mjs scripts/ai/workflow.test.mjs scripts/ai/release.test.mjs
 
       - name: 协作文档与新增密钥检查
         env:
