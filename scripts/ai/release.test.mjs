@@ -6,7 +6,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { git } from './preflight.mjs';
 import { compare, parseRefs, versionOf } from './release-lib.mjs';
-import { impact, pendingNotes } from './release-preflight.mjs';
+import { impact, pendingNotes, requireHistory } from './release-preflight.mjs';
 import { checkVersion, prepare, releaseState } from './prepare-release.mjs';
 import { assertCheckout, pushTag, release } from './release.mjs';
 import { jobs } from './watch-ci.mjs';
@@ -15,9 +15,15 @@ import { hostStatus, publicStatus } from './verify-release.mjs';
 
 const head = 'a'.repeat(40), tag = 'v1.2.3', version = '1.2.3';
 const backup = 'quizzy-2026-12-15-000000.sql';
-const log = ['==> 部署 1.2.3（范围：server web）', '应用数据库账号及库级权限检查通过',
+const output = ['==> 部署 1.2.3（范围：server web）', '应用数据库账号及库级权限检查通过',
   '已导出 /srv/quizzy/backup/' + backup + '（123 字节）', '已上线版本：1.2.3（记录在 /srv/quizzy/compose/.current-version）',
-].map(text => 'deploy\t执行部署\t2026-12-15T13:28:19.3931914Z ' + text).join('\n');
+];
+const format = (rows, step = 'UNKNOWN STEP') => rows.map(text =>
+  '部署 · SSH 到服务器\t' + step + '\t\uFEFF2026-12-15T13:28:19.3931914Z ' + text).join('\r\n');
+const header = ['##[group]Run ssh "user@host" \\',
+  '^[[36;1m  "bash /srv/quizzy/compose/scripts/server-deploy.sh \'1.2.3\'"^[[0m', '##[endgroup]'];
+const cleanup = ['##[group]Run rm -f key', '##[endgroup]'];
+const log = format([...header, ...output, ...cleanup]);
 const steps = [['跑 scripts/check-version.sh'], ['按顺序重放迁移脚本'],
   ['登录 ACR', '构建并推后端镜像', '构建并推前端镜像（PC + 移动端 H5）'],
   ['准备 SSH 凭据', '送 compose 与脚本', '执行部署', '清理私钥']];
@@ -47,6 +53,20 @@ test('部署须提供本站唯一备份、专用账号和整套上线的证据',
   for (const broken of [log.replace('123 字节', '0 字节'), log.replace('server web', 'web'),
     log.replace('检查通过', '失败'), log.replace('已上线版本', '跳过'), log + '\n' + log]) {
     assert.throws(() => deployEvidence(broken, version));
+  }
+});
+
+test('兼容步骤名和 UNKNOWN STEP，拒绝错误任务、版本、分组和跨步骤证据', () => {
+  for (const sample of [format(output, '执行部署'), format([...header, ...output], '执行部署'),
+    log.replaceAll('^[[', '\x1b['), format([...cleanup, ...output, ...header, ...output, ...cleanup, ...output])]) {
+    assert.deepEqual(deployEvidence(sample, version), { backup, bytes: 123 });
+  }
+  for (const bad of [format(output), log.replaceAll('部署 · SSH 到服务器', '其他任务'),
+    log.replace("'1.2.3'", "'1.2.4'"), log.replace('##[endgroup]', '缺失'),
+    log.replace('123 字节）', '123 字节）\t额外内容'), log.replace('Run ssh ', 'Run echo '),
+    format([...header, ...output.slice(0, 3), ...cleanup, output[3]]),
+    format([...header, ...output, ...header, ...output])]) {
+    assert.throws(() => deployEvidence(bad, version));
   }
 });
 
@@ -138,6 +158,10 @@ test('隔离仓库模拟版本准备、主线推送后中断、继续打标签�
   git('push', 'origin', 'HEAD:master', 'refs/tags/v1.2.2');
   const refs = () => parseRefs(git('ls-remote', 'origin'));
   const start = refs().master;
+  requireHistory(start, start);
+  for (const pair of [[start, head], [head, start]]) {
+    assert.throws(() => requireHistory(...pair), /git fetch origin master --tags/);
+  }
   const io = { refs, state: releaseState, git, checkVersion, assertCheckout, pushTag,
     guard: () => ({ images: {}, master: refs().master }),
     prepare: (opts, state) => prepare(opts, state, () => ({ tree: git('write-tree'), results: [] })),

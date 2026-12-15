@@ -8,12 +8,44 @@ export const stages = [['跑 scripts/check-version.sh'], ['按顺序重放迁移
   ['登录 ACR', '构建并推后端镜像', '构建并推前端镜像（PC + 移动端 H5）'],
   ['准备 SSH 凭据', '送 compose 与脚本', '执行部署', '清理私钥']];
 
+// gh 可能丢失步骤名。只接受同一部署任务中目标 SSH 命令的输出，不能跨步骤拼接证据。
+function deploymentLines(log, version) {
+  const rows = [];
+  for (const line of log.split(/\r?\n/)) {
+    const fields = /^\uFEFF?([^\t]+)\t([^\t]+)\t(.*)$/.exec(line);
+    if (!fields || fields[1] !== releaseJobs[3]) continue;
+    const text = fields[3].replace(/^\uFEFF?(?:\d{4}-\d\d-\d\dT[\d:.]+Z )?/, '');
+    rows.push({ step: fields[2], text });
+  }
+  const named = '执行部署';
+  const eligible = row => row.step === named || row.step === 'UNKNOWN STEP';
+  const group = row => row.text.startsWith('##[group]');
+  if (!rows.some(group)) return rows.filter(row => row.step === named).map(row => row.text);
+
+  const command = `"bash /srv/quizzy/compose/scripts/server-deploy.sh '${version}'"`;
+  const matches = [];
+  for (let i = 0; i < rows.length; i++) {
+    if (!eligible(rows[i]) || !rows[i].text.startsWith('##[group]Run ssh ')) continue;
+    let found = false;
+    let j = i + 1;
+    for (; j < rows.length && eligible(rows[j]) && !group(rows[j]); j++) {
+      if (rows[j].text === '##[endgroup]') break;
+      // gh 将颜色转义码显示为字面量 ^[[ 或原始 ESC 序列。
+      const line = rows[j].text.replace(/(?:\^\[|\x1b)\[[\d;]*m/g, '').trim();
+      if (line === command) found = true;
+    }
+    if (!found || rows[j]?.text !== '##[endgroup]' || !eligible(rows[j])) continue;
+    const output = [];
+    for (j++; j < rows.length && eligible(rows[j]) && !group(rows[j]); j++) output.push(rows[j].text);
+    matches.push(output);
+  }
+  if (matches.length !== 1) throw Error('无法定位唯一的目标版本部署步骤');
+  return matches[0];
+}
+
 // 仅提取本次部署步骤的受控证据，不打印原始日志。
 export function deployEvidence(log, version) {
-  const lines = log.split(/\r?\n/).flatMap(line => {
-    const [, step, content] = line.split('\t');
-    return step === '执行部署' && content ? [content.replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z /, '')] : [];
-  });
+  const lines = deploymentLines(log, version);
   const start = lines.indexOf('==> 部署 ' + version + '（范围：server web）');
   const db = lines.indexOf('应用数据库账号及库级权限检查通过');
   const dumps = lines.map(s => s.match(/^已导出 \/srv\/quizzy\/backup\/(quizzy-\d{4}-\d\d-\d\d-\d{6}\.sql)（([1-9]\d*) 字节）$/)).filter(Boolean);

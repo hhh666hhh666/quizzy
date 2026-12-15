@@ -24,10 +24,19 @@ export function pendingNotes(source) {
   return parts[1].split(/^## /m)[0].trim();
 }
 
+export function requireHistory(base, master) {
+  try {
+    for (const ref of [base, master]) git('cat-file', '-e', ref + '^{commit}');
+  } catch {
+    throw Error('本地缺少远端主线或最新标签的提交，请先执行 git fetch origin master --tags');
+  }
+}
+
 export async function releasePreflight({ version } = {}) {
   const local = preflight();
   const refs = remoteRefs();
   const base = refs.tags[refs.latest];
+  requireHistory(base, refs.master);
   const issues = [];
   if (local.head !== refs.master || local.baseSha !== refs.master) issues.push('请同步主线后在最新提交准备发布');
   if (!local.tree || local.staged.length) issues.push('工作树有变更');
