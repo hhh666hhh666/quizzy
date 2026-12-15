@@ -6,6 +6,8 @@
 
 **前提**：prod 跑在阿里云服务器（Host 别名 `aliyun`，机器规格、IP、域名与 SSH / Cloudflare 隧道接入见 GitHub [hhh666hhh666/servers](https://github.com/hhh666hhh666/servers) 的 `aliyun/` 目录，查阅以 GitHub 为准），本机只剩开发形态。下面除非明说「本机」，命令都在**服务器**上跑。
 
+发布中断先按[断点恢复](../ai-workflow/handbook/release.md#断点恢复)核对远端标签、任务和当前版本。备份校验失败时保留现有副本，检查空间、目录权限、硬链接支持与同名文件。禁止为了重试而覆盖备份或重推标签。
+
 ## 30 秒定性
 
 先看容器还在不在，再决定往下读哪一节：

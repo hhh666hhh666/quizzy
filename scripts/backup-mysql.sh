@@ -31,6 +31,10 @@ KEEP_DAYS="${BACKUP_KEEP_DAYS:-7}"
 
 mkdir -p "$BACKUP_DIR"
 OUT="${BACKUP_DIR}/quizzy-$(date +%F-%H%M%S).sql"
+# 同目录创建私有文件。成功后以硬链接原子发布，拒绝覆盖同秒备份或跟随同名软链。
+TMP=$(mktemp "$BACKUP_DIR/.quizzy-XXXXXXXX")
+trap 'rm -f -- "$TMP"' EXIT
+chmod 600 "$TMP"
 
 # ⚠️ 这里刻意**不加** `2>/dev/null`：本脚本在**每次部署前**都会跑（ADR 0016 的第一道保险），
 #    把 stderr 丢掉会让「Access denied」「容器没跑」这类真因彻底不可见，只剩一句「备份失败」。
@@ -40,18 +44,23 @@ if ! MYSQL_PWD="$ROOT_PW" docker exec -e MYSQL_PWD "$CONTAINER" mysqldump -uroot
   --databases "$DB" \
   --default-character-set=utf8mb4 \
   --single-transaction --routines --triggers --events \
-  --set-gtid-purged=OFF --hex-blob >"$OUT"; then
+  --set-gtid-purged=OFF --hex-blob >"$TMP"; then
   echo "备份失败：mysqldump 退出码非零（上面是它的原文报错）。$CONTAINER 在跑吗？密码对吗？" >&2
-  rm -f "$OUT"
   exit 1
 fi
 
-if [ ! -s "$OUT" ]; then
+if [ ! -s "$TMP" ]; then
   echo "备份失败：$OUT 是空的——mysqldump 没报错却没吐出内容，先查 $CONTAINER 的状态" >&2
-  rm -f "$OUT"
   exit 1
 fi
 
+if ! tail -n 1 "$TMP" | grep -q '^-- Dump completed on '; then
+  echo "备份失败，缺少 mysqldump 结束标记" >&2
+  exit 1
+fi
+ln -T -- "$TMP" "$OUT"
+rm -f -- "$TMP"
+trap - EXIT
 echo "已导出 $OUT（$(wc -c <"$OUT" | tr -d ' ') 字节）"
 
 find "$BACKUP_DIR" -name 'quizzy-*.sql' -mtime "+${KEEP_DAYS}" -delete 2>/dev/null || true

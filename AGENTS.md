@@ -33,7 +33,7 @@ Quizzy 是基于 Spring Boot、Vue 和 uni-app 的刷题工具。业务用语见
 | 文档修改 | 核对差异、事实、引用、链接和索引 |
 | 代码修改 | 同步行为变化涉及的文档，运行受影响模块的测试和构建 |
 | 提交 PR | 按[贡献指南](./docs/development/contributing.md)核对分支、提交范围、本地验证和远端检查 |
-| 发布部署 | 按[部署手册](./docs/operations/deployment.md)核实版本、备份、迁移、健康状态及恢复条件 |
+| 发布计划、发版、恢复与复验 | 使用 [`/release`](./.agents/skills/release/SKILL.md)，按[部署手册](./docs/operations/deployment.md)核对上线与回退条件 |
 | 线上数据维护 | 核实授权范围、备份与恢复方式，验证目标数据和范围外数据，报告异常 |
 
 回复说明实际结果、验证范围、剩余风险和需要维护者决定的事项。已提交时给出提交号或 PR 链接。仅在未提交且适合拆分时建议如何拆分。
